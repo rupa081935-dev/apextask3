@@ -1,0 +1,87 @@
+<?php
+session_start();
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+require_once 'config/database.php';
+include 'includes/header.php';
+
+$errors = [];
+$title = $content = '';
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $title = trim($_POST['title']);
+    $content = trim($_POST['content']);
+
+    if (empty($title)) {
+        $errors[] = 'Title is required.';
+    } elseif (strlen($title) > 255) {
+        $errors[] = 'Title cannot exceed 255 characters.';
+    }
+
+    if (empty($content)) {
+        $errors[] = 'Content is required.';
+    }
+
+    if (empty($errors)) {
+        $stmt = $pdo->prepare("INSERT INTO posts (user_id, title, content) VALUES (?, ?, ?)");
+        $stmt->execute([$_SESSION['user_id'], $title, $content]);
+        header('Location: index.php');
+        exit;
+    }
+}
+?>
+
+<h2>Create New Post</h2>
+
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-danger">
+        <?php foreach ($errors as $err): ?>
+            <p><?php echo $err; ?></p>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<form method="post" id="createForm">
+    <div class="mb-3">
+        <label for="title" class="form-label">Title:</label>
+        <input type="text" name="title" id="title" class="form-control" value="<?php echo htmlspecialchars($title); ?>" required maxlength="255">
+        <div class="invalid-feedback">Title is required and cannot exceed 255 characters.</div>
+    </div>
+    <div class="mb-3">
+        <label for="content" class="form-label">Content:</label>
+        <textarea name="content" id="content" class="form-control" rows="10" required><?php echo htmlspecialchars($content); ?></textarea>
+        <div class="invalid-feedback">Content is required.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Publish</button>
+</form>
+
+<script>
+    document.getElementById('createForm').addEventListener('submit', function(e) {
+        let title = document.getElementById('title');
+        let content = document.getElementById('content');
+        let valid = true;
+
+        title.setCustomValidity('');
+        content.setCustomValidity('');
+
+        if (!title.value.trim()) {
+            title.setCustomValidity('Title is required.');
+            valid = false;
+        }
+        if (!content.value.trim()) {
+            content.setCustomValidity('Content is required.');
+            valid = false;
+        }
+
+        if (!valid) {
+            e.preventDefault();
+            title.reportValidity();
+            content.reportValidity();
+        }
+    });
+</script>
+
+<?php include 'includes/footer.php'; ?>
